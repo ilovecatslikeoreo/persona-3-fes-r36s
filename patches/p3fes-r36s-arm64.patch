@@ -1,0 +1,59 @@
+diff --git a/p3fes/native_renderer/renderer_raylib.cpp b/p3fes/native_renderer/renderer_raylib.cpp
+index 2edca05..dc84fbb 100644
+--- a/p3fes/native_renderer/renderer_raylib.cpp
++++ b/p3fes/native_renderer/renderer_raylib.cpp
+@@ -8,7 +8,13 @@
+ #include <raylib.h>
+ #include <raymath.h>
+ #include <rlgl.h>
++#if defined(GRAPHICS_API_OPENGL_ES2)
++#include <GLES3/gl3.h>
++#define P3_GLSL "#version 300 es\nprecision highp float;\nprecision highp int;\n"
++#else
+ #include <external/glad.h>
++#define P3_GLSL "#version 330\n"
++#endif
+ 
+ #include <algorithm>
+ #include <array>
+@@ -49,8 +55,7 @@ FitViewport fitViewport(float sourceWidth, float sourceHeight)
+     return {(hostWidth - width) / 2, (hostHeight - height) / 2, width, height};
+ }
+ 
+-constexpr const char *kStateVertexShader = R"(#version 330
+-in vec3 vertexPosition;
++constexpr const char *kStateVertexShader = P3_GLSL R"(in vec3 vertexPosition;
+ in vec2 vertexTexCoord;
+ in vec4 vertexColor;
+ out vec2 fragTexCoord;
+@@ -71,8 +76,7 @@ void main()
+ }
+ )";
+ 
+-constexpr const char *kStateFragmentShader = R"(#version 330
+-in vec2 fragTexCoord;
++constexpr const char *kStateFragmentShader = P3_GLSL R"(in vec2 fragTexCoord;
+ in vec4 fragColor;
+ flat in vec4 fragFlatColor;
+ in float fragFogCoord;
+@@ -688,7 +692,7 @@ public:
+         if (depthBuffer)
+         {
+             glDepthMask(GL_TRUE);
+-            glClearDepth(1.0);
++            glClearDepthf(1.0);
+             mask |= GL_DEPTH_BUFFER_BIT;
+         }
+         glClear(mask);
+diff --git a/ps2xRuntime/src/lib/gs/gs_host_present.cpp b/ps2xRuntime/src/lib/gs/gs_host_present.cpp
+index 187c035..df0248b 100644
+--- a/ps2xRuntime/src/lib/gs/gs_host_present.cpp
++++ b/ps2xRuntime/src/lib/gs/gs_host_present.cpp
+@@ -9,6 +9,7 @@
+ #include "runtime/ps2_perf.h"
+ #include "ps2_log.h"
+ 
++#include <cmath>
+ #include <algorithm>
+ #include <chrono>
+ #include <cstdio>

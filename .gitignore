@@ -1,0 +1,27 @@
+# Local game data and generated assets — never commit these
+*.iso
+*.cvm
+SLUS_216.21
+SYSTEM.CNF
+LIB31
+BTL.CVM
+BGM.CVM
+DATA.CVM
+
+# Local builds and generated binaries
+build/
+out/
+sdcard/
+trixie/
+*.so
+*.bin
+*.elf
+*.o
+*.a
+*.log
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
