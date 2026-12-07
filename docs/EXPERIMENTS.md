@@ -1,24 +1,52 @@
-# Experiment history
+# Renderer and platform experiment history
 
-> “Helped” means it improved the particular test scene or solved the specific observed issue. It is not a claim of broad correctness.
+> Outcomes below are the user's reported results on the target device. “Applied/retained” does not mean every game area has been validated. Keep each new test isolated and record regressions.
 
-| Experiment | Change | Recorded outcome | Current interpretation |
-|---|---|---|---|
-| ARM64 / GLES build | Compatibility fixes, DRM target, GLES shader path, PIC; FFmpeg/LTO disabled | Build path established | Baseline device build |
-| Movie test | Tried to resume host presentation and inspect decoded movie frames | Movie output remained black | Diagnostic experiment; did not solve movies |
-| Skip movies | Marks movie sequences finished and resumes game flow | Worked as a workaround | Movie playback still unresolved |
-| Button mapping | Maps evdev `BTN_TRIGGER_HAPPY1/2` to Select/Start; expands keymap | Reported working | Keep if matching device input codes |
-| Buffer orphaning | Orphans a dynamic vertex buffer on full update | No improvement | Reverted / not retained |
-| Mesh timers | Splits mesh upload and draw timing | Diagnostic value | Timing instrumentation retained in working tree |
-| OpenMP threads | Parallelizes three vertex loops; uses `-fopenmp` and Cortex-A35 tuning | Helped; 3 threads slightly better than 4 | Retained in working setup |
-| Vertex cache | Reuses unchanged, unskinned vertex data; can be disabled with `P3_VERTEX_CACHE=0` | Major improvement; no glitches observed in test | Retained, but needs broader scene testing |
-| HUD buffer count | Raised raylib 2D batch buffers to 64 | No improvement | Reverted to 1 |
-| Swap timers | Measures EGL swap, GBM lock/addfb, and DRM CRTC work | Identified expensive presentation path | Diagnostic instrumentation retained |
-| GBM framebuffer cache | Caches DRM framebuffer IDs per GBM buffer | Latest safety-adjusted source not yet built/tested | Experimental / unverified |
+## Build, platform, input, and diagnostics
 
-## Notes
+| Experiment/script | Purpose / recorded result | Current note |
+|---|---|---|
+| `build_r36s.sh` | ARM64 compatibility, GLES 3 renderer, PIC, DRM build setup; FFmpeg/LTO disabled | Bootstrap history only; **do not rerun on the current tree** |
+| `movie_test.sh` | Movie presentation/decode diagnostics | Did not fix black movie output |
+| `skip_movies.sh` | Marks movie sequences finished | Workaround; movies remain unsupported |
+| `fix_buttons.sh` | Maps evdev 704/705 to Select/Start | Reported working |
+| `mesh_timers.sh` | Mesh timing diagnostics | Diagnostic |
+| `swap_timers.sh` | EGL/DRM presentation timing | Diagnostic |
+| `drawsplit.sh` | Splits draw-path timing | Diagnostic |
+| `dtx_diag.sh`, `dtx_diag_v2.sh` | CRI DTX/voice diagnostics and fix workflow | Voice playback now reported working; preserve both as history |
+| `apply_fb_cache.sh` | DRM/GBM framebuffer cache | Experimental; do not assume safety-adjusted local source is identical or tested |
 
-- `movie_test.sh` is a diagnostic experiment and is not a working movie fix.
-- `skip_movies.sh` avoids the black movie output by skipping sequences; this is a feature loss.
-- `speed_test.sh` and `hud_buffers.sh` represent experiments that did not help and were undone in the working configuration.
-- The archived `apply_fb_cache.sh` is the patch script supplied in the ZIP. The current working source was later safety-adjusted manually; do not assume the archived script exactly reproduces the latest source.
+## Performance experiments
+
+| Experiment/script | Change / result | Current note |
+|---|---|---|
+| `speed_test.sh` | Buffer orphaning | No gain; reverted |
+| `threads.sh` | OpenMP vertex loops and Cortex-A35 tuning | Helped; 3 threads slightly better than 4 |
+| `vertex_cache.sh` | Reuse unchanged, unskinned vertex data | Major reported gain; broad scene testing still needed |
+| `hud_buffers.sh` | Raised raylib batch buffers to 64 | No gain; reverted |
+| `page_flip.sh`, `page_flip_v2.sh` | DRM page-flip presentation experiments | Scripts retained; current active state/results must be checked against the user's tree |
+| `render_scale.sh` | Adds `P3_RENDER_SCALE` control | Active setting reported as 0.75 |
+| `upscale.sh` | Off-screen render/upscale path | Applied in working setup; visual correctness must be checked |
+| `fast2d.sh` | Dedicated streaming VBO for 2D draws | Reported 2D cost reduction from ~33 ms to ~2.6 ms |
+| `models.sh` | Vertex CPU timing, math flags, `P3_ONE_PASS` option | One-pass can change alpha-test/transparency appearance |
+| `layers.sh` | Reuse static model parts across dual/environment pass | Visual differences possible; test scene-by-scene |
+| `fastvertex.sh` | Vectorized skinning/lighting path | Visual differences possible; test skinning/lighting |
+| `ucache.sh` | Skip identical shader-uniform updates; `P3_UCACHE=0` disables | State-sensitive; bisect if glitches |
+| `fastdraw.sh` | Leaner DrawMesh path; `P3_FASTDRAW=0` disables | State-sensitive; bisect if glitches |
+| `stream.sh` | Ring-buffer upload path | No gain; keep off with `P3_STREAM=0` |
+| `compact.sh` | Compact each model piece to vertices referenced by its triangles; `P3_COMPACT=0` disables | Largest recent gain; first suspect for missing geometry/holes |
+
+## Current visual-risk switches
+
+These can change rendered output and should be isolated one at a time:
+
+- `P3_COMPACT=0`
+- `P3_ONE_PASS=0`
+- `P3FES_SHADOWS=1`
+- `P3_CACHE_LAYERS=0`
+- `P3_FAST_VERTEX=0`
+- `P3_RENDER_SCALE=1.0`
+- `P3_FASTDRAW=0`
+- `P3_UCACHE=0`
+
+See [Graphics glitch triage](GRAPHICS_GLITCH_TRIAGE.md) for the exact order and reporting workflow.
