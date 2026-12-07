@@ -1,39 +1,46 @@
-# Status — WIP
+# Current status — WIP (2026-12-07)
 
-> **Status is experimental. The project is incomplete and should not be described as a finished port.**
+> **Experimental port. Not a finished release. Full-game compatibility is not established.**
 
-## Observed working
+## Reported working on the target
 
-- The application has been built for the target aarch64 / DRM / GLES setup.
-- Text rendering and background music were observed working.
-- The Start and Select mappings were corrected using the supplied evdev mapping experiment.
-- Skipping movie sequences worked as a workaround for movie playback that otherwise produced a black output.
-- OpenMP vertex-loop parallelization improved performance in the tested scene.
-- Reusing unchanged, unskinned vertex data produced a substantial improvement in the tested scene; no visual glitches were reported during the observation period.
+- ARM64 / DRM / GLES build launches and reaches gameplay.
+- Text, background music, and **voice playback** are reported working.
+- Start/Select mapping fix is reported working on the target input device.
+- Movie skip workaround lets the game continue past movie sequences, but does not display the movies.
+- OpenMP vertex processing, vertex caching, and later renderer optimizations have improved the tested scene.
+- Current school-area measurement is approximately 20.5 FPS at render scale 0.75 with shadows disabled.
 
-## Known missing or incomplete
+These are user-reported observations for one device/build, not independent certification.
 
-- **Movies:** movie playback is black on the tested setup. The workaround skips movies, so movie presentation remains unresolved.
-- **Voices:** voice playback is missing.
-- **Battles:** not sufficiently tested.
-- **Full-game compatibility:** not established. Do not infer this from booting or reaching one scene.
-- **Performance:** still low in demanding scenes; measurements are scene-specific.
-- **Framebuffer cache:** the DRM/GBM per-buffer cache patch is not yet confirmed built or tested after the safety changes.
+## Known limitations / incomplete coverage
+
+- **Graphical glitches:** observed, but the exact scenes, appearance, and trigger conditions have not yet been documented. This is the immediate investigation priority.
+- **Movies:** black output; skipped by workaround. Movie playback remains unresolved.
+- **Battles, Tartarus, town areas:** not fully tested.
+- **Saving/loading:** in-game save/load is not fully tested.
+- **Full playthrough:** not completed; do not claim the game is fully playable.
+- **Driver comparisons:** only libmali is currently in use. Panfrost/Mesa performance is unknown and should not be manually swapped if dArkOS does not provide a safe built-in option.
+- **Framebuffer cache:** the safety-adjusted DRM/GBM cache source described in earlier notes must not be assumed validated unless the user confirms the exact build and device test.
 
 ## Test matrix
 
 | Area | Current evidence | Status |
 |---|---|---|
-| Build for target | Build completed previously | Observed |
-| Launch | Runs on the target device | Observed |
-| Text | Working in tested gameplay | Observed |
-| Background music | Working in tested gameplay | Observed |
-| Voice audio | Missing | Known issue |
-| FMV / movies | Black output; workaround skips sequences | Unresolved |
-| Start / Select | Mapping fix applied and reported working | Observed |
-| Heavy-scene performance | Roughly 5.7 → ~10 FPS in one scene | Preliminary |
-| Battles | No reliable test record | Untested |
-| Full playthrough | Not completed / not established | Untested |
-| Latest framebuffer cache | Not compiled/tested in latest state | Untested |
+| ARM64 / DRM / GLES launch | Reported working | Observed |
+| Text | Reported working | Observed |
+| Background music | Reported working | Observed |
+| Voice playback | Reported working in current setup | Observed |
+| Start / Select | Mapping fix reported working | Observed |
+| Movie playback | Black output; sequences skipped | Unresolved |
+| School-area performance | ~20.5 FPS at scale 0.75, shadows off | Preliminary, scene-specific |
+| Graphical correctness | Glitches reported; details pending | Investigation needed |
+| Battles | Not fully tested | Incomplete |
+| Tartarus / town | Not fully tested | Incomplete |
+| In-game saving/loading | Not fully tested | Incomplete |
+| Full playthrough | Not completed | Untested |
+| New patches | Require user build and handheld test | Untested until reported |
 
-“Observed” means reported in the working notes for this particular setup; it does not mean independently reproduced or tested across devices.
+## Current launcher settings
+
+See the root README for the current reported environment. Diagnostic logging should be disabled for ordinary play; use it while collecting measurements or glitch logs.
