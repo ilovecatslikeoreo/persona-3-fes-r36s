@@ -1,37 +1,45 @@
-# Roadmap — graphics correctness first
+# Roadmap — graphical correctness first
 
-All future changes are proposals until applied, built, and tested on the handheld.
+Last updated: 2026-12-07.
 
-## Priority 1: isolate the graphical glitches
+## Current priority: characterize graphical glitches
 
-Before optimizing further, record for each glitch:
+Before changing code, collect three details for each glitch:
+1. **Where:** exact scene/location and camera view.
+2. **What:** flicker, missing geometry, wrong colors, stretched/exploded models, black boxes, lighting/shadow issue, or another symptom.
+3. **When:** constant, intermittent, or only after a specific action (camera movement, transition, animation, menu, battle, etc.).
 
-1. Exact scene/location.
-2. Appearance: flicker, missing geometry, wrong colors, stretched/exploded models, black boxes, or another symptom.
-3. Whether constant or triggered only after an action (camera movement, menu, transition, attack, etc.).
-4. Whether it affects characters, environment, UI, shadows, or effects.
-5. Last 40 lines of the device log at the glitch spot.
+At the same glitch location, capture the last 40 log lines over SSH:
 
-Then bisect one launcher switch at a time, using the same scene and camera position. Do not change several variables together. Follow [GRAPHICS_GLITCH_TRIAGE.md](GRAPHICS_GLITCH_TRIAGE.md).
+```sh
+tail -n 40 /roms/ports/p3fes/log.txt
+```
 
-If a switch removes the glitch, the goal is to fix the corresponding optimization so its performance benefit can be retained—not permanently disable it without investigation.
+## One-variable-at-a-time bisect
 
-## Priority 2: validate broad game coverage
+Keep the same scene and camera. Change one launcher variable, test, then restore baseline before the next test:
 
-- Test battles, Tartarus, town areas, and scene transitions.
-- Test in-game save/load.
-- Record crashes, audio state, controls, and visual correctness.
-- Do not claim full playability until substantial progression is tested.
+1. `P3_COMPACT=0` — newest change; first suspect for holes/missing model pieces.
+2. `P3_ONE_PASS=0` — alpha-test / transparency differences.
+3. `P3FES_SHADOWS=1` — shadow-related appearance.
+4. `P3_CACHE_LAYERS=0`, then separately `P3_FAST_VERTEX=0` — layer reuse / lighting / skinning.
+5. `P3_RENDER_SCALE=1.0` — off-screen scaling and upscale path.
+6. `P3_FASTDRAW=0`, then separately `P3_UCACHE=0` — draw-state and uniform-cache paths.
 
-## Priority 3: performance work after glitches
+If one switch removes the glitch, report the exact result. The goal is to repair the responsible optimization while preserving its performance benefit, not permanently disable every optimization.
 
-Potential future work, none started:
+## Performance work (after glitches are isolated)
 
-- Measure one-off frame-time spikes and upload/deletion counts before attempting shader/program-binary caching. Startup warm-up will not raise steady-state FPS.
-- Investigate merging draws that share texture/state; potential benefit is speculative and risk is higher.
-- Investigate GPU skinning only if profiling supports it; benefit is uncertain.
-- Compare libmali and Panfrost only through a built-in reversible dArkOS option, if one exists. Do not manually replace drivers.
+- Keep the school test spot as the reference scene and compare like-for-like.
+- Model-piece draws remain a notable CPU-side cost (~21,700 pieces / 5 s at ~66 µs each in the supplied notes).
+- Consider draw merging only after correctness is stable; estimated benefit and risk are speculative.
+- GPU skinning is a higher-risk, uncertain experiment.
+- Shader warm-up or program-binary caching may reduce one-off hitches, but should not be expected to raise steady-state FPS. Measure frame-time spikes and shader/upload activity first.
+- Panfrost versus libmali performance is unknown. Only test a built-in OS/driver switch if available; do not manually replace system graphics drivers on a working handheld.
 
-## Test discipline
+## Build and test workflow
 
-One change per test. Same scene, same settings except the variable under test. Mark every new patch **UNTESTED** until the user reports both build and on-device results. Never rerun `build_r36s.sh` on the current patched tree.
+- Work in the existing WSL/chroot tree.
+- **Never rerun `build_r36s.sh` on the existing working tree**; it may reset source and erase later changes.
+- Make one patch at a time, preserve a `.before-NAME` backup, build `ps2_runtime` in the chroot, and only then deploy the user's own runtime.
+- Mark every source change **UNTESTED** until the user reports its on-device result.
