@@ -1,62 +1,48 @@
-# Performance notes — preliminary, scene-specific
+# Graphics performance — preliminary user measurements
 
-> Measurements below are user-reported observations from one R36S-class device and a particular school-area test. They are not a controlled benchmark, average gameplay rate, or promise of performance elsewhere.
+> Measurements below are informal, scene-specific observations from the user's R36S clone. They are not controlled benchmarks, averages, or guaranteed FPS.
 
-## Current school-area result
+Last updated: 2026-12-07.
 
-Test conditions reported: school spot, shadows disabled, render scale 0.75.
+## Current reference point
 
-- Earlier in this phase: approximately 11 FPS.
-- Current result: approximately **20.5 FPS**.
-- Approximate frame time: **48.5 ms**.
+- Test location: school scene / same reported spot.
+- Current reported performance: approximately **20.5 FPS**.
+- Render scale: `P3_RENDER_SCALE=0.75`.
+- Shadows: disabled with `P3FES_SHADOWS=0`.
+- This is the current comparison point for future tests. Keep scene, camera, settings, and measurement method consistent.
 
-## Recorded current breakdown
+Earlier project notes recorded a heavy-scene improvement from roughly 5.7 FPS to roughly 10 FPS after initial renderer optimizations. Later work (including compact geometry and faster 2D submission) raised the school-spot result to around 20.5 FPS. These figures come from different project stages/scenes and must not be compared as if they were one controlled benchmark series.
 
-| Component | Approximate time |
-|---|---:|
-| Mesh work | 35.5 ms |
-| 2D work | 2.6–2.7 ms |
-| End-of-frame / presentation | ~9 ms |
-| Total frame | ~48.5 ms |
+## Earlier timing observations
 
-The timings are approximate diagnostic samples. Their sums may differ slightly due to sampling windows and measurement variation.
+The earlier heavy-scene diagnostics recorded approximate frame time moving from 175 ms to 100 ms:
+- Mesh work: ~112 ms to ~38 ms.
+- 2D screen draws: ~28 ms to ~27 ms before the later fast2d optimization.
+- End-of-frame work: ~31 ms to ~33 ms.
+- EGL swap: ~22 ms.
+- DRM CRTC modeset: ~9–11 ms.
 
-## Main recorded improvement
+Later fast2d work reportedly reduced 2D work from about 33 ms to about 2.6–2.7 ms. These are observations from different experiment stages; do not combine them into a synthetic frame breakdown.
 
-The largest recent gain came from the compact-model experiment: reported vertices processed fell from approximately **13 million to 3.7 million per 5 seconds** in the measured scene.
+## School-scene model cost (latest supplied notes)
 
-Remaining model-side observations:
+- Approximately 21,700 model-piece draws per 5 seconds at roughly 66 microseconds each.
+- Vertex loop: approximately 8 ms.
+- Uploads: approximately 4–5 ms.
+- Compact geometry reduced processed vertices from approximately 13 million to 3.7 million per 5-second diagnostic window.
+- Resolution changes reportedly do not materially change model draw time, suggesting the model CPU submission path is a significant cost in this scene. This is an interpretation, not proof that the GPU is never a bottleneck.
 
-- Approximately 21,700 model-piece draws per 5 seconds.
-- Approximately 66 microseconds per piece draw.
-- Vertex loop around 8 ms.
-- Upload work around 4–5 ms.
-
-Changing render resolution did not materially change model draw time in the tested measurements, suggesting the remaining model submission cost is not primarily pixel fill-rate limited. This is an interpretation of the current measurements, not a universal GPU diagnosis.
-
-## Active/retained performance work (reported)
-
-- OpenMP vertex loops, with `OMP_NUM_THREADS=3`; four threads were slightly worse in the tested scene.
-- Vertex cache for unchanged static vertex data.
-- Compact model-piece vertex data.
-- Fast 2D path using a dedicated streaming VBO: reported 2D draw cost improved from ~33 ms to ~2.6 ms.
-- Fast vertex path, layer reuse, leaner draw path, uniform cache, and one-pass option are listed in the current working configuration.
-
-## Diagnostics
-
-With `P3FES_RESOURCE_DIAG=1`, useful log extraction:
+## Useful diagnostic command (run over SSH on the R36S)
 
 ```sh
 grep -aE "native-present\\] fps|native-host\\] frames|mesh-split|vertex-cpu|vertex-cache|2d-split|swap-split|draw-split" /roms/ports/p3fes/log.txt | tail -n 18
 ```
 
-The log is overwritten on each launch. For graphical glitches, collect the exact scene and the last 40 lines at the glitch spot as described in [Graphics glitch triage](GRAPHICS_GLITCH_TRIAGE.md).
+For a glitch report, also capture:
 
-## Next performance ideas — NOT STARTED
+```sh
+tail -n 40 /roms/ports/p3fes/log.txt
+```
 
-Only pursue these after visual correctness is understood:
-
-1. Measure one-off frame-time spikes and shader/texture upload activity before considering startup warm-up or a program-binary cache. Warm-up is not expected to improve steady-state FPS.
-2. Consider merging draws with shared texture/state; estimated benefit is speculative and implementation risk is higher.
-3. Consider GPU skinning only after profiling; benefit is uncertain and risk is higher.
-4. Compare libmali with Panfrost only if dArkOS offers a built-in, reversible driver switch. No manual driver replacement is recommended.
+Use `P3FES_RESOURCE_DIAG=1` while measuring and `P3FES_RESOURCE_DIAG=0` for normal play.
