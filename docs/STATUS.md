@@ -1,46 +1,45 @@
-# Current status — WIP (2026-12-07)
+# Current status — ACTIVE WIP
 
-> **Experimental port. Not a finished release. Full-game compatibility is not established.**
+> **Not a finished port.** This is a user-reported snapshot for one R36S clone and one software/driver setup, not a compatibility certification.
 
-## Reported working on the target
+Last updated: 2026-12-07.
 
-- ARM64 / DRM / GLES build launches and reaches gameplay.
-- Text, background music, and **voice playback** are reported working.
-- Start/Select mapping fix is reported working on the target input device.
-- Movie skip workaround lets the game continue past movie sequences, but does not display the movies.
-- OpenMP vertex processing, vertex caching, and later renderer optimizations have improved the tested scene.
-- Current school-area measurement is approximately 20.5 FPS at render scale 0.75 with shadows disabled.
+## Observed working (user-reported)
 
-These are user-reported observations for one device/build, not independent certification.
+- Builds and launches on the target aarch64 / DRM / GLES setup.
+- Reaches playable 3D scenes.
+- Text rendering and background music work.
+- **Voice playback works in the current setup.**
+- Start/Select input mapping fix is applied and reported working.
+- Movie skipping workaround allows progression past movie sequences.
+- Several CPU-side graphics optimizations have improved the measured school scene.
 
-## Known limitations / incomplete coverage
+## Known issues / incomplete coverage
 
-- **Graphical glitches:** observed, but the exact scenes, appearance, and trigger conditions have not yet been documented. This is the immediate investigation priority.
-- **Movies:** black output; skipped by workaround. Movie playback remains unresolved.
-- **Battles, Tartarus, town areas:** not fully tested.
-- **Saving/loading:** in-game save/load is not fully tested.
-- **Full playthrough:** not completed; do not claim the game is fully playable.
-- **Driver comparisons:** only libmali is currently in use. Panfrost/Mesa performance is unknown and should not be manually swapped if dArkOS does not provide a safe built-in option.
-- **Framebuffer cache:** the safety-adjusted DRM/GBM cache source described in earlier notes must not be assumed validated unless the user confirms the exact build and device test.
+- **Graphical glitches:** present but not yet characterized. First collect the scene, visual symptom, timing/trigger, and log tail before changing settings.
+- **Movies:** black output on the tested setup; movies are skipped. Actual movie playback is unresolved.
+- **Battles, Tartarus, town areas, save/load, and full-game progression:** not systematically tested.
+- **Performance:** scene-dependent. The school test spot is around 20.5 FPS under the current reported settings; do not generalize this to all areas.
+- **Streaming experiment:** no gain; keep `P3_STREAM=0`.
+- **DRM framebuffer-cache safety patch:** older archived script/source change is not confirmed as the current tested device state. Do not mark it validated without a fresh build and handheld test.
 
-## Test matrix
+## Feature/test matrix
 
 | Area | Current evidence | Status |
 |---|---|---|
-| ARM64 / DRM / GLES launch | Reported working | Observed |
-| Text | Reported working | Observed |
-| Background music | Reported working | Observed |
-| Voice playback | Reported working in current setup | Observed |
+| Target build and launch | User reports working | Observed |
+| 3D gameplay scenes | User reports playable scenes | Partial |
+| Text | Working | Observed |
+| Background music | Working | Observed |
+| Voice playback | Now working in current setup | Observed |
+| Movies | Black output; skipped by workaround | Unresolved |
 | Start / Select | Mapping fix reported working | Observed |
-| Movie playback | Black output; sequences skipped | Unresolved |
-| School-area performance | ~20.5 FPS at scale 0.75, shadows off | Preliminary, scene-specific |
-| Graphical correctness | Glitches reported; details pending | Investigation needed |
-| Battles | Not fully tested | Incomplete |
-| Tartarus / town | Not fully tested | Incomplete |
-| In-game saving/loading | Not fully tested | Incomplete |
-| Full playthrough | Not completed | Untested |
-| New patches | Require user build and handheld test | Untested until reported |
+| School scene performance | ~20.5 FPS at scale 0.75, shadows off | Single-scene measurement |
+| Battles | Not systematically tested | Untested |
+| Tartarus / town | Not systematically tested | Untested |
+| Save / load | Not systematically tested | Untested |
+| Full playthrough | Not completed / not established | Untested |
 
-## Current launcher settings
+## Test discipline
 
-See the root README for the current reported environment. Diagnostic logging should be disabled for ordinary play; use it while collecting measurements or glitch logs.
+A patch is **TESTED** only after the user reports the build result and on-device behavior. Build success alone is not a device test. Keep observations tied to the exact scene and launcher settings.
