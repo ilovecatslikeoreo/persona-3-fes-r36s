@@ -1,24 +1,37 @@
-# Roadmap — investigation priorities
+# Roadmap — graphics correctness first
 
-Everything below is proposed work, not completed work.
+All future changes are proposals until applied, built, and tested on the handheld.
 
-1. **Build and test the framebuffer-cache safety patch.** First rebuild only `ps2_runtime`; do not flash anything until the build succeeds. Then test repeated scene transitions and clean shutdown on-device.
-2. **Compare presentation timing.** Re-measure EGL swap, GBM buffer locking, and DRM modesetting before and after the cache patch.
-3. **Investigate movie presentation.** The current skip workaround is not a solution; movie decoding and display need separate diagnosis.
-4. **Investigate missing voice audio.** Keep voice playback distinct from background music, which is observed working.
-5. **Test battles and progression.** Record exact scenes, stability, audio, controls, and performance. Avoid claiming full-game compatibility until a substantial playthrough has been completed.
-6. **Check visual correctness of the vertex cache.** Test animated characters, material changes, UV transforms, dual/environment passes, and scene transitions.
-7. **Document device variance.** Record panel/board revision, OS image, kernel, driver, and build commit for any additional R36S unit.
+## Priority 1: isolate the graphical glitches
 
-## Reporting format for future tests
+Before optimizing further, record for each glitch:
 
-For each test, record:
-- date and source commit
-- device board and panel revision
-- OS/kernel/driver
-- exact scene or menu
-- build flags and environment variables
-- test duration
-- FPS/frame-time method
-- visible glitches, crashes, audio state, and logs
-- whether the result was reproduced
+1. Exact scene/location.
+2. Appearance: flicker, missing geometry, wrong colors, stretched/exploded models, black boxes, or another symptom.
+3. Whether constant or triggered only after an action (camera movement, menu, transition, attack, etc.).
+4. Whether it affects characters, environment, UI, shadows, or effects.
+5. Last 40 lines of the device log at the glitch spot.
+
+Then bisect one launcher switch at a time, using the same scene and camera position. Do not change several variables together. Follow [GRAPHICS_GLITCH_TRIAGE.md](GRAPHICS_GLITCH_TRIAGE.md).
+
+If a switch removes the glitch, the goal is to fix the corresponding optimization so its performance benefit can be retained—not permanently disable it without investigation.
+
+## Priority 2: validate broad game coverage
+
+- Test battles, Tartarus, town areas, and scene transitions.
+- Test in-game save/load.
+- Record crashes, audio state, controls, and visual correctness.
+- Do not claim full playability until substantial progression is tested.
+
+## Priority 3: performance work after glitches
+
+Potential future work, none started:
+
+- Measure one-off frame-time spikes and upload/deletion counts before attempting shader/program-binary caching. Startup warm-up will not raise steady-state FPS.
+- Investigate merging draws that share texture/state; potential benefit is speculative and risk is higher.
+- Investigate GPU skinning only if profiling supports it; benefit is uncertain.
+- Compare libmali and Panfrost only through a built-in reversible dArkOS option, if one exists. Do not manually replace drivers.
+
+## Test discipline
+
+One change per test. Same scene, same settings except the variable under test. Mark every new patch **UNTESTED** until the user reports both build and on-device results. Never rerun `build_r36s.sh` on the current patched tree.
